@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Симулятор Звонка</title>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --text-color: #ffffff;
+            --btn-bg: #1c1c1e;
+            --btn-active: #3a3a3c;
+            --green-call: #34c759;
+            --red-hangup: #ff3b30;
+            --gray-text: #8e8e93;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .screen {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 40px;
+            flex-shrink: 0;
+        }
+
+        .country-selector {
+            font-size: 14px;
+            color: var(--gray-text);
+            cursor: pointer;
+            padding: 6px 16px;
+            border-radius: 20px;
+            background: var(--btn-bg);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.2s;
+            margin-bottom: 20px;
+        }
+
+        .country-selector:active {
+            background: var(--btn-active);
+        }
+
+        .number-display {
+            font-size: 42px;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 0 10px;
+            white-space: nowrap;
+            overflow: hidden;
+            direction: ltr;
+        }
+
+        .status-text {
+            height: 20px;
+            font-size: 14px;
+            color: var(--gray-text);
+            margin-bottom: 15px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .status-text.visible {
+            opacity: 1;
+        }
+
+        .keypad-container {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            transition: opacity 0.3s;
+        }
+
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            width: 100%;
+            max-width: 320px;
+            padding: 0 20px;
+            margin-bottom: 20px;
+        }
+
+        .key {
+            background-color: var(--btn-bg);
+            border-radius: 50%;
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.1s;
+            touch-action: manipulation;
+        }
+
+        .key:active {
+            background-color: var(--btn-active);
+        }
+
+        .key .num {
+            font-size: 32px;
+            font-weight: 400;
+            line-height: 1;
+        }
+
+        .key .sub {
+            font-size: 10px;
+            color: var(--gray-text);
+            margin-top: 3px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .key.delete-key .num {
+            font-size: 24px;
+        }
+        
+        .key.delete-key svg {
+            width: 28px;
+            height: 28px;
+            fill: var(--text-color);
+        }
+
+        .key.special .num {
+            font-size: 34px;
+        }
+
+        .call-container {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 90px;
+            flex-shrink: 0;
+        }
+
+        .btn-call {
+            width: 72px;
+            height: 72px;
+            background-color: var(--green-call);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(52, 199, 89, 0.3);
+            transition: all 0.2s ease;
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.8);
+        }
+
+        .btn-call.visible {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1);
+        }
+
+        .btn-call:active {
+            transform: scale(0.9);
+        }
+
+        .btn-call.hangup {
+            background-color: var(--red-hangup);
+            box-shadow: 0 4px 15px rgba(255, 59, 48, 0.3);
+        }
+
+        .btn-call svg {
+            width: 34px;
+            height: 34px;
+            fill: white;
+            transition: transform 0.2s;
+        }
+
+        .btn-call.hangup svg {
+            transform: rotate(135deg);
+        }
+
+        .bottom-nav {
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0 20px 0;
+            border-top: 1px solid #1c1c1e;
+            background: var(--bg-color);
+            flex-shrink: 0;
+            max-width: 500px;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--gray-text);
+            font-size: 10px;
+            gap: 4px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .nav-item svg {
+            width: 26px;
+            height: 26px;
+            fill: var(--gray-text);
+            transition: fill 0.2s;
+        }
+
+        .nav-item.active {
+            color: var(--green-call);
+        }
+        .nav-item.active svg {
+            fill: var(--green-call);
+        }
+
+        .modal {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 100;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: #1c1c1e;
+            width: 100%;
+            max-width: 500px;
+            border-radius: 24px 24px 0 0;
+            padding: 20px;
+            max-height: 75vh;
+            overflow-y: auto;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.1, 0.76, 0.55, 1);
+            padding-bottom: env(safe-area-inset-bottom, 20px);
+        }
+
+        .modal.open .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #3a3a3c;
+            color: #fff;
+        }
+
+        .country-item {
+            padding: 16px 10px;
+            border-bottom: 1px solid #2c2c2e;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 16px;
+            color: #fff;
+            transition: background 0.2s;
+        }
+
+        .country-item:active {
+            background: #2c2c2e;
+        }
+
+        .country-item:last-child {
+            border-bottom: none;
+        }
+
+        .country-item .code {
+            color: var(--gray-text);
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        .shake {
+            animation: shake 0.2s ease-in-out;
+        }
+
+        .calling .keypad-container {
+            opacity: 0.3;
+            pointer-events: none;
+        }
+        .calling .country-selector {
+            opacity: 0.3;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="screen">
+        <div class="country-selector" id="countryBtn">
+            <span id="flagDisplay">🇷🇺</span>
+            <span id="countryDisplay">Россия</span>
+            <span id="codeDisplay">+7</span>
+        </div>
+        <div class="number-display" id="display"></div>
+        <div class="status-text" id="statusText">Вызов...</div>
+    </div>
+
+    <div class="keypad-container" id="keypadContainer">
+        <div class="keypad">
+            <div class="key" data-val="1"><span class="num">1</span></div>
+            <div class="key" data-val="2"><span class="num">2</span><span class="sub">АБВГ</span></div>
+            <div class="key" data-val="3"><span class="num">3</span><span class="sub">ДЕЖЗ</span></div>
+            <div class="key" data-val="4"><span class="num">4</span><span class="sub">ИЙКЛ</span></div>
+            <div class="key" data-val="5"><span class="num">5</span><span class="sub">МНОП</span></div>
+            <div class="key" data-val="6"><span class="num">6</span><span class="sub">РСТУ</span></div>
+            <div class="key" data-val="7"><span class="num">7</span><span class="sub">ФХЦЧ</span></div>
+            <div class="key" data-val="8"><span class="num">8</span><span class="sub">ШЩЪЫ</span></div>
+            <div class="key" data-val="9"><span class="num">9</span><span class="sub">ЬЭЮЯ</span></div>
+            <div class="key special" data-val="*"><span class="num">*</span></div>
+            <div class="key" data-val="0"><span class="num">0</span><span class="sub">+</span></div>
+            <div class="key delete-key" id="deleteBtn">
+                <svg viewBox="0 0 24 24">
+                    <path d="M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H7.07L2.4 12l4.66-7H22v14zm-11.59-2L14 13.41 17.59 17 19 15.59 15.41 12 19 8.41 17.59 7 14 10.59 10.41 7 9 8.41 12.59 12 9 15.59z"/>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <div class="call-container">
+        <div class="btn-call" id="callBtn">
+            <svg viewBox="0 0 24 24" id="callIcon">
+                <path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 0 0-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/>
+            </svg>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item">
+            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+            <span>Избранное</span>
+        </div>
+        <div class="nav-item">
+            <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/><path d="M12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+            <span>Недавние</span>
+        </div>
+        <div class="nav-item">
+            <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            <span>Контакты</span>
+        </div>
+        <div class="nav-item active">
+            <svg viewBox="0 0 24 24"><path d="M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h5v5h-5z"/></svg>
+            <span>Клавиатура</span>
+        </div>
+        <div class="nav-item">
+            <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+            <span>Автоответчик</span>
+        </div>
+    </div>
+
+    <div class="modal" id="countryModal">
+        <div class="modal-content">
+            <div class="modal-header">Выберите страну</div>
+            <div id="countryList"></div>
+        </div>
+    </div>
+
+    <script>
+        const countries = [
+            { flag: "🇷🇺", name: "Россия", code: "+7", maxLen: 10, mask: "RU" },
+            { flag: "🇺🇸", name: "США", code: "+1", maxLen: 10, mask: "US" },
+            { flag: "🇰🇿", name: "Казахстан", code: "+7", maxLen: 10, mask: "KZ" },
+            { flag: "🇺🇦", name: "Украина", code: "+380", maxLen: 9, mask: "UA" },
+            { flag: "🇧🇾", name: "Беларусь", code: "+375", maxLen: 9, mask: "BY" },
+            { flag: "🇬🇧", name: "Великобритания", code: "+44", maxLen: 10, mask: "GB" },
+            { flag: "🇩🇪", name: "Германия", code: "+49", maxLen: 11, mask: "DE" },
+            { flag: "🇫🇷", name: "Франция", code: "+33", maxLen: 9, mask: "FR" },
+            { flag: "🇨🇳", name: "Китай", code: "+86", maxLen: 11, mask: "CN" },
+            { flag: "🇯🇵", name: "Япония", code: "+81", maxLen: 10, mask: "JP" },
+            { flag: "🇮🇳", name: "Индия", code: "+91", maxLen: 10, mask: "IN" },
+            { flag: "🇧🇷", name: "Бразилия", code: "+55", maxLen: 11, mask: "BR" },
+            { flag: "🇹🇷", name: "Турция", code: "+90", maxLen: 10, mask: "TR" },
+            { flag: "🇦🇪", name: "ОАЭ", code: "+971", maxLen: 9, mask: "AE" }
+        ];
+
+        let currentNumber = "";
+        let currentCountry = countries[0];
+        let isCalling = false;
+        let callTimeout = null;
+        let audioCtx = null;
+        let ringToneInterval = null;
+
+        const display = document.getElementById('display');
+        const callBtn = document.getElementById('callBtn');
+        const callIcon = document.getElementById('callIcon');
+        const statusText = document.getElementById('statusText');
+        const countryBtn = document.getElementById('countryBtn');
+        const countryModal = document.getElementById('countryModal');
+        const countryList = document.getElementById('countryList');
+        const flagDisplay = document.getElementById('flagDisplay');
+        const countryDisplay = document.getElementById('countryDisplay');
+        const codeDisplay = document.getElementById('codeDisplay');
+        const body = document.body;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // Универсальная функция для проигрывания тона с плавным затуханием
+        function playTone(freq, duration, type = 'sine', volume = 0.1, fadeOutTime = 0.05) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.value = freq;
+            gain.gain.value = volume;
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start();
+            
+            // Плавное затухание в конце
+            gain.gain.setValueAtTime(volume, audioCtx.currentTime + duration - fadeOutTime);
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+            
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        // Гудок вызова (длинный, с плавным затуханием)
+        function playRingTone() {
+            initAudio();
+            // Частота 425 Гц, длительность 1.0 сек, плавное затухание последние 0.2 сек
+            playTone(425, 1.0, 'sine', 0.1, 0.2);
+        }
+
+        function startRinging() {
+            playRingTone();
+            // Интервал между гудками 3 секунды (1 сек звук, 2 сек тишина)
+            ringToneInterval = setInterval(() => {
+                if (isCalling) playRingTone();
+            }, 3000);
+        }
+
+        function stopRinging() {
+            if (ringToneInterval) {
+                clearInterval(ringToneInterval);
+                ringToneInterval = null;
+            }
+        }
+
+        // Звук "занято" (ту-ту-ту) — комбинация двух частот
+        function playBusyTone() {
+            initAudio();
+            let count = 0;
+            const interval = setInterval(() => {
+                if (!isCalling) return; // Не играем, если звонок уже сброшен
+                
+                // Создаем два осциллятора для имитации телефонного сигнала
+                const osc1 = audioCtx.createOscillator();
+                const osc2 = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc1.type = 'sine';
+                osc1.frequency.value = 480; // Первая частота
+                osc2.type = 'sine';
+                osc2.frequency.value = 620; // Вторая частота
+                
+                gain.gain.value = 0.08; // Громкость
+                
+                osc1.connect(gain);
+                osc2.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc1.start();
+                osc2.start();
+                
+                // Короткий сигнал (0.15 сек) с резким обрывом (как в телефонии)
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime + 0.15);
+                gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.2);
+                
+                osc1.stop(audioCtx.currentTime + 0.2);
+                osc2.stop(audioCtx.currentTime + 0.2);
+                
+                count++;
+                if (count >= 3) clearInterval(interval);
+            }, 400); // Интервал между "ту" — 400 мс
+        }
+
+        function formatNumber(digits, maskType) {
+            if (!digits) return "";
+
+            if (maskType === "RU") {
+                let p1 = digits.slice(0, 3);
+                let p2 = digits.slice(3, 6);
+                let p3 = digits.slice(6, 8);
+                let p4 = digits.slice(8, 10);
+                let result = p1;
+                if (p2) result += " " + p2;
+                if (p3) result += "-" + p3;
+                if (p4) result += "-" + p4;
+                return result;
+            } 
+            if (maskType === "US") {
+                let p1 = digits.slice(0, 3);
+                let p2 = digits.slice(3, 6);
+                let p3 = digits.slice(6, 10);
+                let result = "";
+                if (p1) result += "(" + p1;
+                if (p1.length === 3) result += ") ";
+                if (p2) result += p2;
+                if (p2.length === 3 && p3) result += "-";
+                if (p3) result += p3;
+                return result;
+            }
+            if (maskType === "KZ") {
+                let p1 = digits.slice(0, 3);
+                let p2 = digits.slice(3, 6);
+                let p3 = digits.slice(6, 8);
+                let p4 = digits.slice(8, 10);
+                let result = p1;
+                if (p2) result += " " + p2;
+                if (p3) result += "-" + p3;
+                if (p4) result += "-" + p4;
+                return result;
+            }
+            if (maskType === "UA") {
+                let p1 = digits.slice(0, 2);
+                let p2 = digits.slice(2, 5);
+                let p3 = digits.slice(5, 7);
+                let p4 = digits.slice(7, 9);
+                let result = p1;
+                if (p2) result += " " + p2;
+                if (p3) result += "-" + p3;
+                if (p4) result += "-" + p4;
+                return result;
+            }
+            return digits.replace(/(\d{3})(?=\d)/g, "$1 ");
+        }
+
+        function updateDisplay() {
+            const formatted = formatNumber(currentNumber, currentCountry.mask);
+            display.innerHTML = '';
+            const prefix = document.createElement('span');
+            prefix.textContent = currentCountry.code;
+            prefix.style.color = "#8e8e93";
+            prefix.style.fontSize = "36px";
+            prefix.style.marginRight = "8px";
+            display.appendChild(prefix);
+            const numSpan = document.createElement('span');
+            numSpan.textContent = formatted;
+            numSpan.style.fontSize = "36px";
+            display.appendChild(numSpan);
+
+            if (currentNumber.length > 0 && !isCalling) {
+                callBtn.classList.add('visible');
+            } else if (isCalling) {
+                callBtn.classList.add('visible');
+            } else {
+                callBtn.classList.remove('visible');
+            }
+        }
+
+        function addDigit(digit) {
+            if (isCalling) return;
+            if (currentNumber.length < currentCountry.maxLen) {
+                currentNumber += digit;
+                updateDisplay();
+            } else {
+                display.classList.add('shake');
+                setTimeout(() => display.classList.remove('shake'), 200);
+            }
+        }
+
+        function removeDigit() {
+            if (isCalling) return;
+            if (currentNumber.length > 0) {
+                currentNumber = currentNumber.slice(0, -1);
+                updateDisplay();
+            }
+        }
+
+        document.querySelectorAll('.key[data-val]').forEach(key => {
+            key.addEventListener('click', () => addDigit(key.getAttribute('data-val')));
+        });
+
+        const deleteBtn = document.getElementById('deleteBtn');
+        deleteBtn.addEventListener('click', removeDigit);
+
+        let deleteTimer;
+        const startDelete = () => { deleteTimer = setTimeout(() => { currentNumber = ""; updateDisplay(); }, 800); };
+        const cancelDelete = () => clearTimeout(deleteTimer);
+
+        deleteBtn.addEventListener('mousedown', startDelete);
+        deleteBtn.addEventListener('mouseup', cancelDelete);
+        deleteBtn.addEventListener('mouseleave', cancelDelete);
+        deleteBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startDelete(); });
+        deleteBtn.addEventListener('touchend', cancelDelete);
+
+        document.addEventListener('keydown', (e) => {
+            if ((e.key >= '0' && e.key <= '9') || e.key === '*' || e.key === '#') {
+                addDigit(e.key);
+            } else if (e.key === 'Backspace') {
+                removeDigit();
+            }
+        });
+
+        // --- ЛОГИКА ЗВОНКА ---
+
+        function startCall() {
+            if (currentNumber.length === 0 || isCalling) return;
+            
+            isCalling = true;
+            initAudio();
+            
+            callBtn.classList.add('hangup');
+            callBtn.classList.add('visible');
+            body.classList.add('calling');
+            
+            statusText.textContent = "Вызов...";
+            statusText.classList.add('visible');
+
+            startRinging();
+
+            callTimeout = setTimeout(() => {
+                endCall(false);
+            }, 5000);
+        }
+
+        function endCall(userHangup = true) {
+            if (!isCalling) return;
+            
+            isCalling = false;
+            stopRinging();
+            
+            if (callTimeout) {
+                clearTimeout(callTimeout);
+                callTimeout = null;
+            }
+
+            if (userHangup) {
+                statusText.textContent = "Сброшено";
+                playTone(300, 0.1, 'sine', 0.1, 0.05);
+                setTimeout(() => {
+                    statusText.classList.remove('visible');
+                    resetCallUI();
+                }, 500);
+            } else {
+                statusText.textContent = "Не отвечает";
+                playBusyTone(); // Запускаем звук занято
+                setTimeout(() => {
+                    statusText.classList.remove('visible');
+                    resetCallUI();
+                }, 1500); // Ждем окончания звуков
+            }
+        }
+
+        function resetCallUI() {
+            callBtn.classList.remove('hangup');
+            body.classList.remove('calling');
+            if (currentNumber.length === 0) {
+                callBtn.classList.remove('visible');
+            }
+        }
+
+        callBtn.addEventListener('click', () => {
+            if (isCalling) {
+                endCall(true);
+            } else {
+                startCall();
+            }
+        });
+
+        // --- ВЫБОР СТРАНЫ ---
+
+        countries.forEach((country) => {
+            const item = document.createElement('div');
+            item.className = 'country-item';
+            item.innerHTML = `
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span style="font-size:20px">${country.flag}</span>
+                    <span>${country.name}</span>
+                </div>
+                <span class="code">${country.code}</span>
+            `;
+            item.addEventListener('click', () => {
+                currentCountry = country;
+                currentNumber = "";
+                flagDisplay.textContent = country.flag;
+                countryDisplay.textContent = country.name;
+                codeDisplay.textContent = country.code;
+                updateDisplay();
+                countryModal.classList.remove('open');
+            });
+            countryList.appendChild(item);
+        });
+
+        countryBtn.addEventListener('click', () => {
+            if (!isCalling) countryModal.classList.add('open');
+        });
+        countryModal.addEventListener('click', (e) => { if (e.target === countryModal) countryModal.classList.remove('open'); });
+
+        updateDisplay();
+    </script>
+</body>
+</html>
